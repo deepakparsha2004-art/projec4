@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>DEEPAK PARSHA — Cybersecurity Intro</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@300;400;500;600&display=swap');
+
+  :root{
+    --neon-blue:#2fd7ff;
+    --electric-cyan:#5ef2ff;
+    --violet:#8a5cff;
+    --silver:#cfd8e3;
+    --black:#000000;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{
+    width:100%;height:100%;
+    background:#000;
+    overflow:hidden;
+    font-family:'Rajdhani',sans-serif;
+  }
+  canvas{display:block;}
+
+  #scene-container{position:fixed;inset:0;}
+
+  #vignette{
+    position:fixed;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse at center, rgba(0,0,0,0) 40%, rgba(0,0,0,0.75) 100%);
+    z-index:5;
+  }
+  #grain{
+    position:fixed;inset:0;pointer-events:none;
+    opacity:0.035;
+    z-index:6;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+    animation:grain-shift 1s steps(4) infinite;
+  }
+  @keyframes grain-shift{0%{transform:translate(0,0)}25%{transform:translate(-1%,1%)}50%{transform:translate(1%,-1%)}75%{transform:translate(-1%,-1%)}100%{transform:translate(0,0)}}
+
+  #overlay{
+    position:fixed;inset:0;
+    pointer-events:none;
+    z-index:10;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+
+  /* ---------- Icon cards (cybersecurity domains) ---------- */
+  .domain-card{
+    position:absolute;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:10px;
+    opacity:0;
+    transform:translateY(30px) scale(0.9);
+    transition:opacity 1.1s ease, transform 1.1s ease;
+  }
+  .domain-card.show{opacity:1;transform:translateY(0) scale(1);}
+  .domain-icon{
+    width:74px;height:74px;
+    border-radius:50%;
+    background:rgba(20,30,45,0.35);
+    border:1px solid rgba(94,242,255,0.45);
+    backdrop-filter:blur(6px);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 0 24px rgba(47,215,255,0.45), inset 0 0 18px rgba(138,92,255,0.25);
+  }
+  .domain-icon svg{width:34px;height:34px;stroke:var(--electric-cyan);fill:none;stroke-width:1.4;filter:drop-shadow(0 0 6px rgba(94,242,255,0.9));}
+  .domain-label{
+    font-family:'Orbitron',sans-serif;
+    font-size:12px;
+    letter-spacing:2.5px;
+    color:var(--silver);
+    text-transform:uppercase;
+    text-shadow:0 0 10px rgba(47,215,255,0.6);
+  }
+
+  /* ---------- Title reveal ---------- */
+  #title-block{
+    position:absolute;
+    text-align:center;
+    opacity:0;
+    transform:translateY(18px) scale(0.97);
+    transition:opacity 1.6s cubic-bezier(.19,1,.22,1), transform 1.6s cubic-bezier(.19,1,.22,1);
+  }
+  #title-block.show{opacity:1;transform:translateY(0) scale(1);}
+  #title-name{
+    font-family:'Orbitron',sans-serif;
+    font-weight:900;
+    font-size:clamp(34px,6vw,72px);
+    letter-spacing:10px;
+    background:linear-gradient(180deg,#ffffff 0%, #bfe9ff 35%, #5ef2ff 60%, #8a5cff 100%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    filter:drop-shadow(0 0 22px rgba(47,215,255,0.65)) drop-shadow(0 0 46px rgba(138,92,255,0.35));
+  }
+  #title-sub{
+    margin-top:18px;
+    font-family:'Rajdhani',sans-serif;
+    font-weight:500;
+    font-size:clamp(13px,1.6vw,20px);
+    letter-spacing:5px;
+    color:var(--silver);
+    text-transform:uppercase;
+    text-shadow:0 0 14px rgba(94,242,255,0.55);
+  }
+
+  /* ---------- flash pulse ---------- */
+  #flash{
+    position:fixed;inset:0;background:#eaf9ff;opacity:0;pointer-events:none;z-index:20;
+  }
+
+  /* ---------- fade to black curtain (start / loop) ---------- */
+  #curtain{
+    position:fixed;inset:0;background:#000;z-index:30;
+    pointer-events:none;
+  }
+
+  #replay-btn{
+    position:fixed;
+    bottom:28px;right:28px;
+    z-index:40;
+    padding:10px 22px;
+    font-family:'Orbitron',sans-serif;
+    font-size:11px;
+    letter-spacing:2px;
+    color:var(--electric-cyan);
+    background:rgba(10,16,24,0.5);
+    border:1px solid rgba(94,242,255,0.4);
+    border-radius:30px;
+    backdrop-filter:blur(6px);
+    cursor:pointer;
+    opacity:0;
+    transition:opacity 1s ease, background 0.3s ease;
+    pointer-events:auto;
+  }
+  #replay-btn.show{opacity:0.85;}
+  #replay-btn:hover{background:rgba(47,215,255,0.15);}
+
+  /* ---------- LOGIN PAGE ---------- */
+  #login-page{
+    position:fixed;inset:0;
+    z-index:50;
+    display:flex;align-items:center;justify-content:center;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity 1.4s ease;
+  }
+  #login-page.show{opacity:1;pointer-events:auto;}
+
+  #login-bg-grid{
+    position:absolute;inset:0;
+    background-image:
+      linear-gradient(rgba(47,215,255,0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(47,215,255,0.06) 1px, transparent 1px);
+    background-size:42px 42px;
+    -webkit-mask-image:radial-gradient(ellipse at center, rgba(0,0,0,0.9) 0%, transparent 72%);
+    mask-image:radial-gradient(ellipse at center, rgba(0,0,0,0.9) 0%, transparent 72%);
+  }
+
+  #login-card{
+    position:relative;
+    width:min(380px, 88vw);
+    padding:42px 36px 34px;
+    background:linear-gradient(160deg, rgba(15,25,38,0.65), rgba(8,14,22,0.75));
+    border:1px solid rgba(94,242,255,0.28);
+    border-radius:14px;
+    backdrop-filter:blur(14px);
+    box-shadow:0 0 0 1px rgba(138,92,255,0.08), 0 0 50px rgba(47,215,255,0.18), 0 30px 60px rgba(0,0,0,0.6);
+    opacity:0;
+    transform:translateY(24px) scale(0.97);
+    transition:opacity 1.1s ease 0.25s, transform 1.1s cubic-bezier(.19,1,.22,1) 0.25s;
+  }
+  #login-page.show #login-card{opacity:1;transform:translateY(0) scale(1);}
+
+  #login-card::before{
+    content:'';
+    position:absolute;inset:-1px;
+    border-radius:14px;
+    padding:1px;
+    background:linear-gradient(135deg, rgba(47,215,255,0.7), rgba(138,92,255,0.15) 40%, transparent 60%);
+    -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;
+    mask-composite:exclude;
+    pointer-events:none;
+  }
+
+  .login-emblem{
+    width:52px;height:52px;margin:0 auto 18px;
+    border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    background:rgba(47,215,255,0.08);
+    border:1px solid rgba(94,242,255,0.5);
+    box-shadow:0 0 22px rgba(47,215,255,0.5), inset 0 0 14px rgba(138,92,255,0.3);
+  }
+  .login-emblem svg{width:24px;height:24px;stroke:#5ef2ff;fill:none;stroke-width:1.5;filter:drop-shadow(0 0 6px rgba(94,242,255,0.9));}
+
+  .login-title{
+    font-family:'Orbitron',sans-serif;
+    font-weight:700;
+    font-size:18px;
+    letter-spacing:4px;
+    text-align:center;
+    color:#eaf6ff;
+    text-shadow:0 0 16px rgba(47,215,255,0.55);
+  }
+  .login-subtitle{
+    margin-top:8px;
+    text-align:center;
+    font-size:12px;
+    letter-spacing:2px;
+    color:#7fa6b8;
+    text-transform:uppercase;
+  }
+
+  .login-field{
+    margin-top:22px;
+  }
+  .login-field label{
+    display:block;
+    font-size:11px;
+    letter-spacing:2px;
+    color:#5ef2ff;
+    text-transform:uppercase;
+    margin-bottom:7px;
+  }
+  .login-field input{
+    width:100%;
+    padding:11px 13px;
+    background:rgba(255,255,255,0.03);
+    border:1px solid rgba(94,242,255,0.25);
+    border-radius:7px;
+    color:#e7f6ff;
+    font-family:'Rajdhani',sans-serif;
+    font-size:15px;
+    letter-spacing:1px;
+    outline:none;
+    transition:border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .login-field input::placeholder{color:#4a6472;}
+  .login-field input:focus{
+    border-color:rgba(94,242,255,0.85);
+    box-shadow:0 0 14px rgba(47,215,255,0.35);
+  }
+
+  #login-submit{
+    width:100%;
+    margin-top:26px;
+    padding:12px;
+    font-family:'Orbitron',sans-serif;
+    font-size:12px;
+    letter-spacing:3px;
+    text-transform:uppercase;
+    color:#031017;
+    background:linear-gradient(120deg, #5ef2ff, #8a5cff);
+    border:none;
+    border-radius:7px;
+    cursor:pointer;
+    box-shadow:0 0 24px rgba(47,215,255,0.4);
+    transition:transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+  }
+  #login-submit:hover{transform:translateY(-1px);box-shadow:0 0 32px rgba(94,242,255,0.6);}
+  #login-submit:active{transform:translateY(0);}
+  #login-submit.busy{opacity:0.75;cursor:progress;}
+
+  #login-status{
+    margin-top:16px;
+    text-align:center;
+    font-size:12px;
+    letter-spacing:2px;
+    min-height:16px;
+    color:#5ef2ff;
+    text-shadow:0 0 10px rgba(47,215,255,0.6);
+  }
+  #login-status.granted{color:#7CFFB2;text-shadow:0 0 10px rgba(124,255,178,0.7);}
+
+  #login-link{
+    display:block;
+    margin-top:14px;
+    text-align:center;
+    font-family:'Orbitron',sans-serif;
+    font-size:11px;
+    letter-spacing:2.5px;
+    text-transform:uppercase;
+    color:#5ef2ff;
+    text-decoration:none;
+    padding:10px;
+    border:1px solid rgba(94,242,255,0.35);
+    border-radius:7px;
+    text-shadow:0 0 10px rgba(47,215,255,0.6);
+    opacity:0;
+    max-height:0;
+    overflow:hidden;
+    transition:opacity 0.6s ease, max-height 0.6s ease, border-color 0.25s ease, background 0.25s ease;
+  }
+  #login-link.show{opacity:1;max-height:60px;margin-top:14px;}
+  #login-link:hover{background:rgba(47,215,255,0.1);border-color:rgba(94,242,255,0.7);}
+
+  .login-footer{
+    margin-top:20px;
+    text-align:center;
+  }
+  .login-footer button{
+    background:none;border:none;
+    font-family:'Rajdhani',sans-serif;
+    font-size:12px;
+    letter-spacing:1.5px;
+    color:#5f7f8f;
+    cursor:pointer;
+    text-decoration:underline;
+    text-underline-offset:3px;
+  }
+  .login-footer button:hover{color:#5ef2ff;}
+</style>
+</head>
+<body>
+
+<div id="scene-container"></div>
+<div id="vignette"></div>
+<div id="grain"></div>
+
+<div id="overlay">
+  <div id="title-block">
+    <div id="title-name">DEEPAK PARSHA</div>
+    <div id="title-sub">Cybersecurity &nbsp;•&nbsp; Web Developer &nbsp;•&nbsp; UI/UX Designer</div>
+  </div>
+</div>
+
+<div id="icon-layer" style="position:fixed;inset:0;z-index:9;pointer-events:none;"></div>
+
+<div id="flash"></div>
+<div id="curtain"></div>
+<button id="replay-btn">⟲ Replay</button>
+
+<div id="login-page">
+  <div id="login-bg-grid"></div>
+  <div id="login-card">
+    <div class="login-emblem">
+      <svg viewBox="0 0 24 24"><path d="M12 2 3 6v6c0 5 3.8 8.7 9 10 5.2-1.3 9-5 9-10V6l-9-4Z"/><path d="M9 12l2 2 4-4"/></svg>
+    </div>
+    <div class="login-title">SECURE ACCESS</div>
+    <div class="login-subtitle">Deepak Parsha &nbsp;•&nbsp; Terminal Login</div>
+
+    <form id="login-form" autocomplete="off">
+      <div class="login-field">
+        <label for="login-user">Username</label>
+        <input id="login-user" type="text" placeholder="Enter username" required>
+      </div>
+      <div class="login-field">
+        <label for="login-pass">Password</label>
+        <input id="login-pass" type="password" placeholder="••••••••" required>
+      </div>
+      <button type="submit" id="login-submit">Authenticate</button>
+      <div id="login-status"></div>
+      <a id="login-link" href="https://myprofile204.netlify.app/" target="_blank" rel="noopener noreferrer">View Profile →</a>
+    </form>
+
+    <div class="login-footer">
+      <button type="button" id="login-replay">⟲ Replay Intro</button>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+/* ============================================================
+   BASIC SETUP
+============================================================ */
+const container = document.getElementById('scene-container');
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x000000, 0.018);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth/innerHeight, 0.1, 2000);
+camera.position.set(0, 0, 40);
+
+const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+container.appendChild(renderer.domElement);
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 1.35, 0.9, 0.12);
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
+
+window.addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  composer.setSize(innerWidth, innerHeight);
+});
+
+/* lights */
+scene.add(new THREE.AmbientLight(0x334455, 0.6));
+const keyLight = new THREE.PointLight(0x5ef2ff, 6, 200);
+keyLight.position.set(10, 12, 20);
+scene.add(keyLight);
+const rimLight = new THREE.PointLight(0x8a5cff, 5, 200);
+rimLight.position.set(-14, -8, -10);
+scene.add(rimLight);
+
+const COLORS = { blue:0x2fd7ff, cyan:0x5ef2ff, violet:0x8a5cff, silver:0xcfd8e3 };
+
+/* ============================================================
+   HELPERS
+============================================================ */
+function clamp01(x){ return Math.max(0, Math.min(1, x)); }
+function smooth(t){ return t*t*(3-2*t); }
+function lerp(a,b,t){ return a + (b-a)*t; }
+// window(t, start, end) -> 0..1..0 easing across a phase, held at 1 in the middle
+function windowRange(t, inStart, inEnd, outStart, outEnd){
+  if (t < inStart || t > outEnd) return 0;
+  if (t < inEnd) return smooth(clamp01((t-inStart)/(inEnd-inStart)));
+  if (t < outStart) return 1;
+  return 1 - smooth(clamp01((t-outStart)/(outEnd-outStart)));
+}
+
+/* ============================================================
+   1. AMBIENT PARTICLE FIELD (digital dust -> converges into shield)
+============================================================ */
+const PARTICLE_COUNT = 5200;
+const particleGeo = new THREE.BufferGeometry();
+const startPos = new Float32Array(PARTICLE_COUNT*3);
+const drift    = new Float32Array(PARTICLE_COUNT*3);
+const targetPos= new Float32Array(PARTICLE_COUNT*3);
+const colorArr = new Float32Array(PARTICLE_COUNT*3);
+const cBlue = new THREE.Color(0x2fd7ff), cViolet = new THREE.Color(0x8a5cff), cCyan = new THREE.Color(0x9fefff);
+
+for(let i=0;i<PARTICLE_COUNT;i++){
+  const r = 60*Math.cbrt(Math.random());
+  const theta = Math.random()*Math.PI*2;
+  const phi = Math.acos(2*Math.random()-1);
+  const x = r*Math.sin(phi)*Math.cos(theta);
+  const y = r*Math.sin(phi)*Math.sin(theta);
+  const z = -Math.random()*260 - 5;
+  startPos[i*3]=x; startPos[i*3+1]=y; startPos[i*3+2]=z;
+
+  drift[i*3]=(Math.random()-0.5)*0.02;
+  drift[i*3+1]=(Math.random()-0.5)*0.02;
+  drift[i*3+2]=(Math.random()-0.5)*0.02;
+
+  // target: shield silhouette (icosahedron-like sphere sampled) near z = -520 (final position)
+  const sr = 9 + Math.random()*0.6;
+  const tth = Math.random()*Math.PI*2, tph = Math.acos(2*Math.random()-1);
+  targetPos[i*3]   = sr*Math.sin(tph)*Math.cos(tth);
+  targetPos[i*3+1] = sr*Math.sin(tph)*Math.sin(tth)*1.15;
+  targetPos[i*3+2] = -560 + sr*Math.cos(tph)*0.5;
+
+  const c = Math.random();
+  const col = c<0.5? cBlue.clone().lerp(cCyan, Math.random()) : cBlue.clone().lerp(cViolet, Math.random()*0.7);
+  colorArr[i*3]=col.r; colorArr[i*3+1]=col.g; colorArr[i*3+2]=col.b;
+}
+particleGeo.setAttribute('position', new THREE.BufferAttribute(startPos.slice(), 3));
+particleGeo.setAttribute('color', new THREE.BufferAttribute(colorArr, 3));
+
+const particleMat = new THREE.PointsMaterial({
+  size:0.32, vertexColors:true, transparent:true, opacity:0.0,
+  blending:THREE.AdditiveBlending, depthWrite:false, sizeAttenuation:true
+});
+const particles = new THREE.Points(particleGeo, particleMat);
+scene.add(particles);
+const posAttr = particleGeo.attributes.position;
+
+/* ============================================================
+   2. CIRCUIT / HEX GRID FLOOR (network)
+============================================================ */
+function makeHexGrid(z, opacity){
+  const group = new THREE.Group();
+  const mat = new THREE.LineBasicMaterial({ color:0x2fd7ff, transparent:true, opacity:opacity });
+  const size = 2.1, rows=18, cols=18;
+  for(let r=-rows;r<rows;r++){
+    for(let c=-cols;c<cols;c++){
+      const cx = c*size*1.5;
+      const cy = r*size*1.732 + (c%2===0?0:size*0.866);
+      const pts=[];
+      for(let k=0;k<=6;k++){
+        const a = Math.PI/3*k;
+        pts.push(new THREE.Vector3(cx+size*Math.cos(a), cy+size*Math.sin(a), 0));
+      }
+      const g = new THREE.BufferGeometry().setFromPoints(pts);
+      group.add(new THREE.Line(g, mat));
+    }
+  }
+  group.rotation.x = -Math.PI/2.35;
+  group.position.set(0,-14,z);
+  return group;
+}
+const grid1 = makeHexGrid(-40, 0.0);
+scene.add(grid1);
+
+/* ============================================================
+   3. HOLOGRAPHIC DATA STREAM (torus knot network core)
+============================================================ */
+const knotGeo = new THREE.TorusKnotGeometry(6, 1.15, 220, 20, 2, 3);
+const knotMat = new THREE.MeshPhysicalMaterial({
+  color:0x0d1b26, emissive:0x2fd7ff, emissiveIntensity:0.9,
+  metalness:0.85, roughness:0.15, transparent:true, opacity:0.0,
+  clearcoat:1, clearcoatRoughness:0.1
+});
+const dataKnot = new THREE.Mesh(knotGeo, knotMat);
+dataKnot.position.set(0,0,-55);
+scene.add(dataKnot);
+
+/* ============================================================
+   4. FLOATING SHIELDS
+============================================================ */
+function makeShieldMesh(){
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 1.3);
+  shape.quadraticCurveTo(1.05, 1.05, 1.05, 0.15);
+  shape.quadraticCurveTo(1.05, -0.85, 0, -1.35);
+  shape.quadraticCurveTo(-1.05, -0.85, -1.05, 0.15);
+  shape.quadraticCurveTo(-1.05, 1.05, 0, 1.3);
+  const geo = new THREE.ExtrudeGeometry(shape, { depth:0.22, bevelEnabled:true, bevelThickness:0.05, bevelSize:0.04, bevelSegments:3, curveSegments:16 });
+  geo.center();
+  const mat = new THREE.MeshPhysicalMaterial({ color:0xaebfca, metalness:1, roughness:0.22, clearcoat:1, clearcoatRoughness:0.15, emissive:0x1a3a55, emissiveIntensity:0.4 });
+  return new THREE.Mesh(geo, mat);
+}
+const shieldsGroup = new THREE.Group();
+const shieldDefs = [
+  {x:-9, y:3, z:-95}, {x:10, y:-2, z:-110}, {x:-4, y:-6, z:-80}, {x:6, y:6, z:-120}
+];
+shieldDefs.forEach(d=>{
+  const s = makeShieldMesh();
+  s.scale.setScalar(2.2);
+  s.position.set(d.x, d.y, d.z);
+  s.userData.baseY = d.y;
+  s.userData.speed = 0.4+Math.random()*0.3;
+  s.material.transparent = true; s.material.opacity = 0;
+  shieldsGroup.add(s);
+});
+scene.add(shieldsGroup);
+
+/* ============================================================
+   5. FLOATING PADLOCKS
+============================================================ */
+function makePadlock(){
+  const g = new THREE.Group();
+  const bodyGeo = new THREE.BoxGeometry(1.3,1.0,0.55);
+  const mat = new THREE.MeshPhysicalMaterial({ color:0x203a4c, metalness:0.9, roughness:0.25, emissive:0x2fd7ff, emissiveIntensity:0.55, clearcoat:0.8 });
+  const body = new THREE.Mesh(bodyGeo, mat);
+  g.add(body);
+  const shackleGeo = new THREE.TorusGeometry(0.55,0.11,12,24,Math.PI);
+  const shackle = new THREE.Mesh(shackleGeo, mat.clone());
+  shackle.position.set(0,0.72,0);
+  shackle.rotation.z = Math.PI;
+  g.add(shackle);
+  const keyholeGeo = new THREE.CircleGeometry(0.1,12);
+  const keyhole = new THREE.Mesh(keyholeGeo, new THREE.MeshBasicMaterial({color:0x000000}));
+  keyhole.position.set(0,0,0.29);
+  g.add(keyhole);
+  g.traverse(o=>{ if(o.material){ o.material.transparent=true; o.material.opacity=0; }});
+  return g;
+}
+const padlockGroup = new THREE.Group();
+const padlockDefs = [{x:-13,y:-3,z:-90},{x:12,y:5,z:-105},{x:2,y:-8,z:-118}];
+padlockDefs.forEach(d=>{
+  const p = makePadlock();
+  p.scale.setScalar(2.4);
+  p.position.set(d.x,d.y,d.z);
+  p.userData.baseY = d.y;
+  padlockGroup.add(p);
+});
+scene.add(padlockGroup);
+
+/* ============================================================
+   6. CODE FRAGMENT SPRITES
+============================================================ */
+function codeTexture(text){
+  const c = document.createElement('canvas'); c.width=512; c.height=160;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle='rgba(0,0,0,0)'; ctx.fillRect(0,0,512,160);
+  ctx.font='28px monospace'; ctx.fillStyle='#5ef2ff'; ctx.shadowColor='#2fd7ff'; ctx.shadowBlur=18;
+  ctx.fillText(text, 10, 40);
+  ctx.fillStyle='#8a5cff'; ctx.shadowColor='#8a5cff';
+  ctx.fillText(text.split('').reverse().join(''), 10, 90);
+  ctx.fillStyle='#cfeeff'; ctx.shadowColor='#5ef2ff';
+  ctx.fillText(text, 10, 140);
+  return new THREE.CanvasTexture(c);
+}
+const codeSnippets = ['0x1F4A9E','SHA-256','AES::init()','0110 1101','TLSv1.3','fw.deny(*)','ssh -i key','#!/bin/env','md5(salt)','ROOT ACCESS'];
+const codeGroup = new THREE.Group();
+codeSnippets.forEach((s,i)=>{
+  const tex = codeTexture(s);
+  const mat = new THREE.SpriteMaterial({ map:tex, transparent:true, opacity:0, blending:THREE.AdditiveBlending, depthWrite:false });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(6,1.9,1);
+  const ang = (i/codeSnippets.length)*Math.PI*2;
+  sprite.position.set(Math.cos(ang)*15, Math.sin(ang)*8, -85 - (i%4)*8);
+  sprite.userData.baseAng = ang;
+  codeGroup.add(sprite);
+});
+scene.add(codeGroup);
+
+/* ============================================================
+   7. HEXAGON HOLOGRAM PANELS
+============================================================ */
+function hexPanel(){
+  const shape = new THREE.Shape();
+  for(let k=0;k<=6;k++){
+    const a = Math.PI/3*k;
+    const p = new THREE.Vector2(Math.cos(a), Math.sin(a));
+    k===0 ? shape.moveTo(p.x,p.y) : shape.lineTo(p.x,p.y);
+  }
+  const geo = new THREE.ShapeGeometry(shape);
+  const mat = new THREE.MeshBasicMaterial({ color:0x2fd7ff, transparent:true, opacity:0, side:THREE.DoubleSide, blending:THREE.AdditiveBlending, depthWrite:false });
+  const mesh = new THREE.Mesh(geo, mat);
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({color:0x9fefff, transparent:true, opacity:0}));
+  mesh.add(edges);
+  mesh.userData.edgeMat = edges.material;
+  return mesh;
+}
+const hexGroup = new THREE.Group();
+for(let i=0;i<10;i++){
+  const h = hexPanel();
+  h.scale.setScalar(1.6+Math.random()*1.4);
+  h.position.set((Math.random()-0.5)*36,(Math.random()-0.5)*22,-70-Math.random()*60);
+  h.rotation.set(Math.random()*0.6,Math.random()*0.6,Math.random()*0.6);
+  h.userData.spin = (Math.random()-0.5)*0.25;
+  hexGroup.add(h);
+}
+scene.add(hexGroup);
+
+/* ============================================================
+   8. BINARY BURST TEXT
+============================================================ */
+function binaryTexture(){
+  const c = document.createElement('canvas'); c.width=1024; c.height=256;
+  const ctx = c.getContext('2d');
+  ctx.font='700 46px monospace'; ctx.fillStyle='#5ef2ff'; ctx.shadowColor='#2fd7ff'; ctx.shadowBlur=30;
+  let str='';
+  for(let i=0;i<40;i++) str += Math.round(Math.random());
+  ctx.fillText(str.slice(0,20),20,110);
+  ctx.fillText(str.slice(20,40),20,190);
+  return new THREE.CanvasTexture(c);
+}
+const binaryMat = new THREE.SpriteMaterial({ map:binaryTexture(), transparent:true, opacity:0, blending:THREE.AdditiveBlending, depthWrite:false });
+const binarySprite = new THREE.Sprite(binaryMat);
+binarySprite.scale.set(30,7.5,1);
+binarySprite.position.set(0,2,-150);
+scene.add(binarySprite);
+
+/* ============================================================
+   9. EARTH WITH CYBER CONNECTIONS
+============================================================ */
+const earthGroup = new THREE.Group();
+earthGroup.position.set(0,-2,-190);
+const earthGeo = new THREE.SphereGeometry(11,64,64);
+const earthMat = new THREE.MeshPhysicalMaterial({
+  color:0x061826, emissive:0x0c3350, emissiveIntensity:0.6,
+  metalness:0.3, roughness:0.55, clearcoat:0.4
+});
+const earthMesh = new THREE.Mesh(earthGeo, earthMat);
+earthGroup.add(earthMesh);
+const wireGeo = new THREE.SphereGeometry(11.05,32,32);
+const wireMat = new THREE.MeshBasicMaterial({ color:0x2fd7ff, wireframe:true, transparent:true, opacity:0.18 });
+earthGroup.add(new THREE.Mesh(wireGeo, wireMat));
+
+function latLonToVec3(lat, lon, r){
+  const phi = (90-lat)*(Math.PI/180);
+  const theta = (lon+180)*(Math.PI/180);
+  return new THREE.Vector3(
+    -r*Math.sin(phi)*Math.cos(theta),
+    r*Math.cos(phi),
+    r*Math.sin(phi)*Math.sin(theta)
+  );
+}
+const cities = [[40.7,-74],[51.5,-0.1],[35.7,139.7],[1.35,103.8],[-33.9,151.2],[19.07,72.87],[52.5,13.4],[37.5,127.0]];
+const cityVecs = cities.map(([la,lo])=>latLonToVec3(la,lo,11.1));
+const connLines = [];
+for(let i=0;i<cityVecs.length;i++){
+  const a = cityVecs[i], b = cityVecs[(i+3)%cityVecs.length];
+  const mid = a.clone().add(b).multiplyScalar(0.5).normalize().multiplyScalar(15);
+  const curve = new THREE.QuadraticBezierCurve3(a,mid,b);
+  const pts = curve.getPoints(40);
+  const geo = new THREE.BufferGeometry().setFromPoints(pts);
+  const mat = new THREE.LineBasicMaterial({ color:0x9fefff, transparent:true, opacity:0, blending:THREE.AdditiveBlending });
+  const line = new THREE.Line(geo, mat);
+  earthGroup.add(line);
+  connLines.push(line);
+}
+cityVecs.forEach(v=>{
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(0.18,8,8), new THREE.MeshBasicMaterial({color:0x5ef2ff, transparent:true, opacity:0}));
+  dot.position.copy(v);
+  earthGroup.add(dot);
+});
+earthGroup.traverse(o=>{ if(o.material && o.material.opacity===undefined) o.material.transparent=true; });
+earthMat.transparent = true; earthMat.opacity = 0;
+scene.add(earthGroup);
+
+/* ============================================================
+   10. TUNNEL RINGS (fiber-optic / firewall tunnel)
+============================================================ */
+const tunnelGroup = new THREE.Group();
+const RING_COUNT = 26;
+const ringMat = new THREE.MeshBasicMaterial({ color:0x2fd7ff, transparent:true, opacity:0, side:THREE.DoubleSide, blending:THREE.AdditiveBlending });
+for(let i=0;i<RING_COUNT;i++){
+  const ringGeo = new THREE.TorusGeometry(9+((i%2)*1.2), 0.06, 8, 40);
+  const ring = new THREE.Mesh(ringGeo, ringMat.clone());
+  ring.position.set(0,0,-220 - i*9);
+  ring.rotation.x = Math.PI/2;
+  tunnelGroup.add(ring);
+}
+scene.add(tunnelGroup);
+
+/* speed streak lines for acceleration feel */
+const streakCount = 500;
+const streakGeo = new THREE.BufferGeometry();
+const streakPos = new Float32Array(streakCount*3*2);
+for(let i=0;i<streakCount;i++){
+  const ang = Math.random()*Math.PI*2;
+  const rad = 4+Math.random()*9;
+  const z = -220 - Math.random()*250;
+  streakPos[i*6]   = Math.cos(ang)*rad;
+  streakPos[i*6+1] = Math.sin(ang)*rad;
+  streakPos[i*6+2] = z;
+  streakPos[i*6+3] = Math.cos(ang)*rad;
+  streakPos[i*6+4] = Math.sin(ang)*rad;
+  streakPos[i*6+5] = z-2.5;
+}
+streakGeo.setAttribute('position', new THREE.BufferAttribute(streakPos,3));
+const streakMat = new THREE.LineBasicMaterial({color:0x9fefff, transparent:true, opacity:0, blending:THREE.AdditiveBlending});
+const streaks = new THREE.LineSegments(streakGeo, streakMat);
+scene.add(streaks);
+
+/* ============================================================
+   11. FINAL CHROME SHIELD + LOGO RING
+============================================================ */
+const finalShield = makeShieldMesh();
+finalShield.scale.setScalar(0.001);
+finalShield.position.set(0,0,-560);
+finalShield.material.transparent = true;
+finalShield.material.opacity = 0;
+finalShield.material.color.set(0xe8eef2);
+finalShield.material.metalness = 1;
+finalShield.material.roughness = 0.08;
+scene.add(finalShield);
+
+const ringGeo = new THREE.TorusGeometry(3.4, 0.045, 16, 100);
+const ringMat2 = new THREE.MeshBasicMaterial({ color:0x5ef2ff, transparent:true, opacity:0 });
+const logoRing = new THREE.Mesh(ringGeo, ringMat2);
+logoRing.position.set(0,0,-559.5);
+scene.add(logoRing);
+const ringGeo2 = new THREE.TorusGeometry(4.1, 0.02, 16, 100);
+const logoRing2 = new THREE.Mesh(ringGeo2, ringMat2.clone());
+logoRing2.position.copy(logoRing.position);
+scene.add(logoRing2);
+
+const finalLight = new THREE.PointLight(0x5ef2ff, 0, 300);
+finalLight.position.set(0,0,-555);
+scene.add(finalLight);
+
+/* ============================================================
+   ICON OVERLAY (HTML) — cybersecurity domains
+============================================================ */
+const iconLayer = document.getElementById('icon-layer');
+const domainDefs = [
+  { label:'Ethical Hacking', svg:'<path d="M12 2 3 6v6c0 5 3.8 8.7 9 10 5.2-1.3 9-5 9-10V6l-9-4Z"/><path d="M9 12l2 2 4-4"/>' },
+  { label:'Network Security', svg:'<circle cx="12" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M12 8v4M12 12l-5 4M12 12l5 4"/>' },
+  { label:'Cloud Security', svg:'<path d="M7 18a4 4 0 1 1 .6-7.96A5 5 0 0 1 17 11a3.5 3.5 0 0 1 0 7H7Z"/><path d="M12 15v3M10.5 16.5h3"/>' },
+  { label:'Web Security', svg:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>' },
+  { label:'AI Security', svg:'<rect x="6" y="7" width="12" height="10" rx="2"/><path d="M9 3v4M15 3v4M9 21v-4M15 21v-4M3 10h3M3 14h3M18 10h3M18 14h3"/><circle cx="9.5" cy="12" r="0.6"/><circle cx="14.5" cy="12" r="0.6"/>' },
+  { label:'Digital Forensics', svg:'<circle cx="10" cy="10" r="6"/><path d="M14.5 14.5 20 20"/><path d="M10 7v6M7 10h6"/>' },
+];
+const positions = [
+  {left:'18%',top:'30%'}, {left:'50%',top:'20%'}, {left:'80%',top:'30%'},
+  {left:'22%',top:'68%'}, {left:'50%',top:'78%'}, {left:'78%',top:'68%'},
+];
+const cardEls = domainDefs.map((d,i)=>{
+  const el = document.createElement('div');
+  el.className = 'domain-card';
+  el.style.left = positions[i].left;
+  el.style.top = positions[i].top;
+  el.style.transform += ' translate(-50%,-50%)';
+  el.innerHTML = `<div class="domain-icon"><svg viewBox="0 0 24 24">${d.svg}</svg></div><div class="domain-label">${d.label}</div>`;
+  iconLayer.appendChild(el);
+  return el;
+});
+
+/* ============================================================
+   TIMELINE  (seconds)
+============================================================ */
+const PHASES = {
+  darknessEnd: 4,
+  networkStart: 4, networkPeak: 10, networkEnd: 16,
+  artifactsStart: 9, artifactsPeak: 15, artifactsEnd: 21,
+  binaryStart: 20, binaryPeak: 22, binaryEnd: 24,
+  earthStart: 22, earthPeak: 27, earthEnd: 33,
+  tunnelStart: 30, tunnelPeak: 36, tunnelEnd: 40,
+  iconsStart: 33, iconsEnd: 40.5, // handled per-card below
+  convergeStart: 39, convergeEnd: 45,
+  shieldStart: 44, shieldPeak: 47,
+  ringStart: 46.5, ringPeak: 48.5,
+  textStart: 48, textShow: 49.5,
+  pulseAt: 53.5,
+  fadeStart: 54, fadeEnd: 57,
+  loginAt: 58,
+  total: 61
+};
+
+const clock = new THREE.Clock();
+let elapsed = 0;
+let looped = false;
+const titleBlock = document.getElementById('title-block');
+const flashEl = document.getElementById('flash');
+const curtainEl = document.getElementById('curtain');
+const replayBtn = document.getElementById('replay-btn');
+const loginPage = document.getElementById('login-page');
+const loginForm = document.getElementById('login-form');
+const loginSubmit = document.getElementById('login-submit');
+const loginStatus = document.getElementById('login-status');
+const loginReplayBtn = document.getElementById('login-replay');
+const loginLink = document.getElementById('login-link');
+let loginShown = false;
+
+function setGroupOpacity(group, val, extra){
+  group.traverse(o=>{
+    if(o.material && o.material.opacity !== undefined){
+      o.material.opacity = val;
+    }
+    if(extra) extra(o,val);
+  });
+}
+
+function updateIconCards(t){
+  const span = 6.2, gap = 1.15;
+  cardEls.forEach((el,i)=>{
+    const s = PHASES.iconsStart + i*gap;
+    const e = s + span;
+    if(t>s-0.3 && t<e+0.3) el.classList.add('show'); else el.classList.remove('show');
+  });
+}
+
+function render(){
+  requestAnimationFrame(render);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  elapsed += dt;
+  const t = elapsed;
+
+  /* ---------- ambient particle drift ---------- */
+  for(let i=0;i<PARTICLE_COUNT;i++){
+    posAttr.array[i*3]   += drift[i*3];
+    posAttr.array[i*3+1] += drift[i*3+1];
+  }
+
+  /* particle field fade-in from darkness */
+  const dustIn = smooth(clamp01((t-0.5)/3.5));
+  particleMat.opacity = lerp(0, 0.85, dustIn) * (1-clamp01((t-PHASES.fadeStart)/(PHASES.fadeEnd-PHASES.fadeStart))*0.0);
+
+  /* ---------- camera dolly ---------- */
+  let camZ, camFov = 50, lookY = 0;
+  if (t < PHASES.tunnelStart) {
+    const p = smooth(clamp01(t/PHASES.tunnelStart));
+    camZ = lerp(40, -205, p);
+  } else if (t < PHASES.tunnelEnd) {
+    const p = smooth(clamp01((t-PHASES.tunnelStart)/(PHASES.tunnelEnd-PHASES.tunnelStart)));
+    camZ = lerp(-205, -520, p);
+    camFov = lerp(50, 68, Math.sin(p*Math.PI));
+  } else if (t < PHASES.shieldPeak) {
+    const p = smooth(clamp01((t-PHASES.tunnelEnd)/(PHASES.shieldPeak-PHASES.tunnelEnd)));
+    camZ = lerp(-520, -545, p);
+  } else {
+    camZ = -545 - Math.min((t-PHASES.shieldPeak)*0.3, 3);
+  }
+  camera.position.z = camZ;
+  camera.position.x = Math.sin(t*0.15)*0.6;
+  camera.position.y = Math.sin(t*0.11)*0.4 + Math.cos(t*0.05)*0.2;
+  camera.fov = lerp(camera.fov, camFov, 0.05);
+  camera.updateProjectionMatrix();
+  camera.lookAt(0, lookY, camZ-40);
+
+  /* ---------- network / hex grid + data knot ---------- */
+  const netIn = windowRange(t, PHASES.networkStart, PHASES.networkPeak, PHASES.networkEnd, PHASES.networkEnd+8);
+  grid1.children.forEach(l=> l.material.opacity = lerp(0,0.35,netIn));
+  knotMat.opacity = lerp(0,0.85,netIn);
+  dataKnot.rotation.y += dt*0.15;
+  dataKnot.rotation.x += dt*0.05;
+  dataKnot.material.emissiveIntensity = 0.7 + Math.sin(t*2.2)*0.3;
+
+  /* ---------- artifacts: shields, padlocks, code, hex holograms ---------- */
+  const artIn = windowRange(t, PHASES.artifactsStart, PHASES.artifactsPeak, PHASES.artifactsEnd, PHASES.artifactsEnd+10);
+  shieldsGroup.children.forEach((s,i)=>{
+    s.material.opacity = lerp(0,0.95,artIn);
+    s.rotation.y += dt*0.25;
+    s.position.y = s.userData.baseY + Math.sin(t*s.userData.speed+i)*0.6;
+  });
+  padlockGroup.children.forEach((p,i)=>{
+    p.traverse(o=>{ if(o.material) o.material.opacity = lerp(0,0.95,artIn); });
+    p.rotation.y += dt*0.18;
+    p.position.y = p.userData.baseY + Math.cos(t*0.5+i)*0.5;
+  });
+  codeGroup.children.forEach((s,i)=>{
+    s.material.opacity = lerp(0,0.8,artIn);
+    const ang = s.userData.baseAng + t*0.07;
+    s.position.x = Math.cos(ang)*15;
+    s.position.y = Math.sin(ang)*8 + Math.sin(t+i)*0.4;
+  });
+  hexGroup.children.forEach((h,i)=>{
+    h.material.opacity = lerp(0,0.16,artIn);
+    h.userData.edgeMat.opacity = lerp(0,0.7,artIn);
+    h.rotation.z += dt*h.userData.spin;
+    h.rotation.x += dt*0.05;
+  });
+
+  /* ---------- binary burst ---------- */
+  const binIn = windowRange(t, PHASES.binaryStart, PHASES.binaryPeak, PHASES.binaryPeak+0.4, PHASES.binaryEnd);
+  binaryMat.opacity = binIn*0.9;
+  binarySprite.scale.setScalar(1); binarySprite.scale.set(30+binIn*10,7.5+binIn*2.5,1);
+  if (Math.random()<0.15 && t<PHASES.binaryEnd) binaryMat.map = binaryTexture();
+
+  /* ---------- earth ---------- */
+  const earthIn = windowRange(t, PHASES.earthStart, PHASES.earthPeak, PHASES.earthEnd, PHASES.earthEnd+6);
+  earthMat.opacity = lerp(0,0.95,earthIn);
+  earthGroup.children.forEach(o=>{ if(o.material && o.material.opacity!==undefined && o!==earthMesh) o.material.opacity = lerp(0, o.geometry.type==='SphereGeometry'?0.2:0.85, earthIn); });
+  earthGroup.rotation.y += dt*0.06;
+  connLines.forEach((l,i)=>{
+    const dash = (Math.sin(t*1.5 - i)*0.5+0.5);
+    l.material.opacity = lerp(0,0.9,earthIn) * (0.4+dash*0.6);
+  });
+
+  /* ---------- tunnel ---------- */
+  const tunIn = windowRange(t, PHASES.tunnelStart, PHASES.tunnelPeak, PHASES.tunnelEnd-1, PHASES.tunnelEnd+2);
+  tunnelGroup.children.forEach(r=> r.material.opacity = lerp(0,0.8,tunIn));
+  streakMat.opacity = lerp(0,0.55,tunIn);
+  streaks.position.z += dt*90*tunIn;
+  if (streaks.position.z > 220) streaks.position.z = 0;
+
+  /* ---------- icon overlay ---------- */
+  updateIconCards(t);
+
+  /* ---------- convergence into shield ---------- */
+  const convP = clamp01((t-PHASES.convergeStart)/(PHASES.convergeEnd-PHASES.convergeStart));
+  const convEase = smooth(convP);
+  if (convP>0){
+    for(let i=0;i<PARTICLE_COUNT;i++){
+      posAttr.array[i*3]   = lerp(posAttr.array[i*3],   targetPos[i*3],   convEase*0.06);
+      posAttr.array[i*3+1] = lerp(posAttr.array[i*3+1], targetPos[i*3+1], convEase*0.06);
+      posAttr.array[i*3+2] = lerp(posAttr.array[i*3+2], targetPos[i*3+2], convEase*0.06);
+    }
+    // fade out earlier scene elements as we converge
+    const fadeOthers = 1-convEase;
+    knotMat.opacity *= fadeOthers;
+    shieldsGroup.children.forEach(s=> s.material.opacity *= fadeOthers);
+    padlockGroup.children.forEach(p=> p.traverse(o=>{ if(o.material) o.material.opacity *= fadeOthers; }));
+    codeGroup.children.forEach(s=> s.material.opacity *= fadeOthers);
+    hexGroup.children.forEach(h=>{ h.material.opacity*=fadeOthers; h.userData.edgeMat.opacity*=fadeOthers; });
+    earthMat.opacity *= fadeOthers;
+    tunnelGroup.children.forEach(r=> r.material.opacity *= fadeOthers);
+    streakMat.opacity *= fadeOthers;
+  }
+  posAttr.needsUpdate = true;
+
+  /* ---------- final shield reveal ---------- */
+  const shieldP = clamp01((t-PHASES.shieldStart)/(PHASES.shieldPeak-PHASES.shieldStart));
+  const shieldEase = smooth(shieldP);
+  finalShield.scale.setScalar(lerp(0.001, 2.6, shieldEase));
+  finalShield.material.opacity = shieldEase;
+  finalShield.rotation.y += dt*0.4;
+  finalLight.intensity = lerp(0, 12, shieldEase);
+
+  /* fade dust as shield takes over spotlight */
+  if (t>PHASES.shieldStart) particleMat.opacity = lerp(particleMat.opacity, 0.25, 0.02);
+
+  /* ---------- logo ring ---------- */
+  const ringP = clamp01((t-PHASES.ringStart)/(PHASES.ringPeak-PHASES.ringStart));
+  const ringEase = smooth(ringP);
+  logoRing.material.opacity = ringEase*0.9;
+  logoRing2.material.opacity = ringEase*0.6;
+  logoRing.scale.setScalar(lerp(0.5,1,ringEase));
+  logoRing2.scale.setScalar(lerp(0.4,1,ringEase));
+  logoRing.rotation.z += dt*0.6;
+  logoRing2.rotation.z -= dt*0.4;
+
+  /* ---------- title text ---------- */
+  if (t>PHASES.textStart) titleBlock.classList.add('show');
+  else titleBlock.classList.remove('show');
+
+  /* ---------- climactic pulse ---------- */
+  if (t>PHASES.pulseAt && t<PHASES.pulseAt+0.6 && !window.__pulsed){
+    window.__pulsed = true;
+    flashEl.style.transition = 'opacity 0.08s ease-out';
+    flashEl.style.opacity = '0.85';
+    bloomPass.strength = 2.6;
+    setTimeout(()=>{ flashEl.style.transition='opacity 1.1s ease'; flashEl.style.opacity='0'; }, 90);
+    setTimeout(()=>{ bloomPass.strength = 1.35; }, 700);
+  }
+  finalLight.intensity += (t>PHASES.pulseAt && t<PHASES.pulseAt+1) ? Math.sin((t-PHASES.pulseAt)*20)*6*Math.max(0,1-(t-PHASES.pulseAt)) : 0;
+
+  /* ---------- fade to black + loop ---------- */
+  const fadeP = clamp01((t-PHASES.fadeStart)/(PHASES.fadeEnd-PHASES.fadeStart));
+  curtainEl.style.opacity = fadeP.toString();
+  if (fadeP>0.55) titleBlock.classList.remove('show');
+
+  /* ---------- reveal login page once the curtain is fully closed ---------- */
+  if (t>PHASES.loginAt && !loginShown){
+    loginShown = true;
+    loginPage.classList.add('show');
+  }
+
+  composer.render();
+}
+
+function resetScene(){
+  elapsed = 0;
+  window.__pulsed = false;
+  for(let i=0;i<PARTICLE_COUNT;i++){
+    posAttr.array[i*3]=startPos[i*3]; posAttr.array[i*3+1]=startPos[i*3+1]; posAttr.array[i*3+2]=startPos[i*3+2];
+  }
+  posAttr.needsUpdate = true;
+  finalShield.scale.setScalar(0.001);
+  finalShield.material.opacity = 0;
+  logoRing.material.opacity = 0; logoRing2.material.opacity = 0;
+  titleBlock.classList.remove('show');
+  cardEls.forEach(el=>el.classList.remove('show'));
+  curtainEl.style.transition = 'opacity 1.4s ease';
+  curtainEl.style.opacity = '0';
+  replayBtn.classList.remove('show');
+  loginPage.classList.remove('show');
+  loginShown = false;
+  loginStatus.textContent = '';
+  loginStatus.classList.remove('granted');
+  loginSubmit.classList.remove('busy');
+  loginSubmit.textContent = 'Authenticate';
+  loginLink.classList.remove('show');
+  loginForm.reset();
+  looped = false;
+}
+
+function startReplay(){
+  curtainEl.style.transition = 'opacity 0.6s ease';
+  curtainEl.style.opacity = '1';
+  loginPage.classList.remove('show');
+  setTimeout(resetScene, 650);
+}
+
+replayBtn.addEventListener('click', startReplay);
+loginReplayBtn.addEventListener('click', startReplay);
+
+/* ---------- login form (front-end demo only, no real backend) ---------- */
+loginForm.addEventListener('submit', (e)=>{
+  e.preventDefault();
+  if (loginSubmit.classList.contains('busy')) return;
+  loginSubmit.classList.add('busy');
+  loginSubmit.textContent = 'Authenticating…';
+  loginStatus.classList.remove('granted');
+  loginStatus.textContent = 'Verifying credentials...';
+  setTimeout(()=>{
+    loginSubmit.classList.remove('busy');
+    loginSubmit.textContent = 'Authenticate';
+    loginStatus.classList.add('granted');
+    loginStatus.textContent = '✓ Access Granted';
+    loginLink.classList.add('show');
+  }, 1100);
+});
+
+// start fully black
+curtainEl.style.opacity = '1';
+setTimeout(()=>{
+  curtainEl.style.transition = 'opacity 2s ease';
+  curtainEl.style.opacity = '0';
+}, 300);
+
+render();
+</script>
+</body>
+</html>
